@@ -6643,9 +6643,13 @@ async fn enrich_media(
 /// Hard deadline for the vision round-trip during channel image dispatch.
 ///
 /// Vision APIs (Anthropic, OpenAI, Groq, Gemini) normally return in 2-8s;
-/// 30s is generous but short enough that a hung provider can't pin the
-/// per-(agent,channel) session indefinitely.
-const INBOUND_DESCRIPTION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+/// 90s: covers a cold vision-model load on a shared GPU (8 GB weights +
+/// vision projector + 49-layer offload + server start ≈ 30-60 s), which a
+/// 30s budget kept killing mid-flight ("client connection closed before
+/// llama-server finished loading"), turning every first-image-after-eviction
+/// into a failure. A hung provider can pin the per-(agent,channel) session
+/// for at most this long.
+const INBOUND_DESCRIPTION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(90);
 
 /// User-facing text for an inbound image description that didn't produce a
 /// usable result. Deliberately opaque to avoid leaking provider error
